@@ -256,6 +256,7 @@
       let controlHintRevealed = false;
       let audioMuted = false;
       let hitStopTimer = 0;
+      let rareCycleIndex = 0;
       let lastTime = performance.now();
       const COSMIC_MUON_INTERVAL_MIN_MS = 900;
       const COSMIC_MUON_INTERVAL_MAX_MS = 1700;
@@ -1039,6 +1040,71 @@
         playShutterClick();
       }
 
+      const RARE_CATALOG = [
+        triggerRareOmegaMinus,
+        triggerRareGargamelleNC,
+        triggerRareAntiprotonStar,
+        triggerRareXiCascade,
+        triggerRareHypernucleus,
+        triggerRareNA62Kaon,
+        triggerRareEMShower,
+      ];
+
+      function triggerNextRareEvent(x, y, angle) {
+        const fn = RARE_CATALOG[rareCycleIndex % RARE_CATALOG.length];
+        rareCycleIndex += 1;
+        fn(x, y, angle);
+      }
+
+      // Edge impacts scale from a light particle interaction to a rare event.
+      function spawnCollisionEvent(x, y, normalAngle, impactSpeed, isRingSmash = false) {
+        const energyNorm = Math.min(1, impactSpeed / 540);
+
+        if (impactSpeed < 130 && !isRingSmash) {
+          if (Math.random() < 0.25) {
+            spawnPiMuEChain(x, y, normalAngle + (Math.random() - 0.5) * 0.8);
+          } else {
+            spawnTrack({
+              species: Math.random() < 0.5 ? 'e-' : 'e+',
+              x, y, angle: normalAngle + (Math.random() - 0.5) * 1.1,
+              p: 0.18 + Math.random() * 0.18, maxLength: 210, bremGen: 2, life: 6.2,
+            });
+          }
+          playPistonThump(0.2);
+          playGeigerTick(0.5, 0.6);
+          return;
+        }
+
+        if (impactSpeed < 330 && !isRingSmash) {
+          const roll = Math.random();
+          if (roll < 0.35) spawnElasticScattering(x, y, normalAngle, 'pi-');
+          else if (roll < 0.62) spawnSigmaKink(x, y, normalAngle + (Math.random() - 0.5) * 0.6);
+          else if (roll < 0.84) spawnKaonTauDecay(x, y, normalAngle + (Math.random() - 0.5) * 0.6);
+          else spawnPositronAnnihilationInFlight(x, y, normalAngle + (Math.random() - 0.5) * 0.6);
+          playPistonThump(0.5);
+          return;
+        }
+
+        // Strong wall slams have a 38% chance to advance through the rare catalog.
+        if (Math.random() < 0.38) {
+          triggerNextRareEvent(x, y, normalAngle);
+          return;
+        }
+
+        hitStopTimer = 0.028;
+        spawnDoubleV0(x, y, normalAngle);
+        for (let i = 0; i < 4; i++) {
+          const ang = normalAngle + (Math.random() - 0.5) * 2.1;
+          spawnTrack({
+            species: i % 2 === 0 ? 'pi+' : 'pi-',
+            x, y, angle: ang,
+            p: 1.2 + Math.random() * 2.6 * energyNorm,
+            maxLength: 480, life: 7.4,
+          });
+        }
+        playPistonThump(0.92);
+      }
+
       function copyEmailAt(x, y) {
         const email = SITE_CONFIG.email;
         try {
@@ -1362,15 +1428,23 @@
 
           const pad = ring.radius + 10;
           if (ring.x < pad) {
+            const impactSpeed = Math.abs(ring.vx);
             ring.x = pad; ring.vx = Math.abs(ring.vx) * 0.86;
+            if (impactSpeed > 35) spawnCollisionEvent(6, ring.y, 0, impactSpeed);
           } else if (ring.x > width - pad) {
+            const impactSpeed = Math.abs(ring.vx);
             ring.x = width - pad; ring.vx = -Math.abs(ring.vx) * 0.86;
+            if (impactSpeed > 35) spawnCollisionEvent(width - 6, ring.y, Math.PI, impactSpeed);
           }
 
           if (ring.y < pad) {
+            const impactSpeed = Math.abs(ring.vy);
             ring.y = pad; ring.vy = Math.abs(ring.vy) * 0.86;
+            if (impactSpeed > 35) spawnCollisionEvent(ring.x, 6, Math.PI * 0.5, impactSpeed);
           } else if (ring.y > height - pad) {
+            const impactSpeed = Math.abs(ring.vy);
             ring.y = height - pad; ring.vy = -Math.abs(ring.vy) * 0.86;
+            if (impactSpeed > 35) spawnCollisionEvent(ring.x, height - 6, -Math.PI * 0.5, impactSpeed);
           }
 
         }
