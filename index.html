@@ -179,6 +179,7 @@
     <p id="sr-bio">Nicholas Lane designs physics &amp; computing tools.</p>
     <nav aria-label="Primary links">
       <a id="sr-github" href="https://github.com/nlane112358" target="_blank" rel="noopener noreferrer">github</a>
+      <a href="https://nlane112358.github.io/pgn/" target="_blank" rel="noopener noreferrer">pgn</a>
       <button type="button" data-action="email">email</button>
     </nav>
   </main>
@@ -204,9 +205,10 @@
       name: 'Nicholas Lane',
       email: 'nlane112358@gmail.com',
       defaultBz: 2.0, // Axial solenoid magnetic field in Tesla (-4.0 to +4.0)
-      ringText: 'nicholas lane designs physics & computing tools · github · email · ',
+      ringText: 'nicholas lane designs physics & computing tools · github · pgn · email · ',
       links: {
         github: { type: 'external', url: 'https://github.com/nlane112358' },
+        pgn: { type: 'external', url: 'https://nlane112358.github.io/pgn/' },
         email:  { type: 'email' },
       },
     };
@@ -254,9 +256,10 @@
       let controlHintRevealed = false;
       let audioMuted = false;
       let hitStopTimer = 0;
-      let rareCycleIndex = 0;
       let lastTime = performance.now();
-      let nextCosmicMuonAt = lastTime + 1000 + Math.random() * 1800;
+      const COSMIC_MUON_INTERVAL_MIN_MS = 900;
+      const COSMIC_MUON_INTERVAL_MAX_MS = 1700;
+      let nextCosmicMuonAt = lastTime + 400 + Math.random() * 600;
 
       // Entities
       let rings = [];
@@ -1036,132 +1039,6 @@
         playShutterClick();
       }
 
-      const RARE_CATALOG = [
-        triggerRareOmegaMinus,
-        triggerRareGargamelleNC,
-        triggerRareAntiprotonStar,
-        triggerRareXiCascade,
-        triggerRareHypernucleus,
-        triggerRareNA62Kaon,
-        triggerRareEMShower,
-      ];
-
-      function triggerNextRareEvent(x, y, angle) {
-        const fn = RARE_CATALOG[rareCycleIndex % RARE_CATALOG.length];
-        rareCycleIndex += 1;
-        fn(x, y, angle);
-      }
-
-      function triggerRandomHistoricEvent() {
-        unlockAudio();
-        const x = width * (0.22 + Math.random() * 0.56);
-        const y = height * (0.24 + Math.random() * 0.52);
-        const angle = (Math.random() - 0.5) * 1.2 + (x > width * 0.5 ? Math.PI : 0);
-        triggerNextRareEvent(x, y, angle);
-      }
-
-      // -----------------------------------------------------------------------
-      // COLLISION-ENERGY SCALED EVENT DISPATCHER
-      // -----------------------------------------------------------------------
-      function spawnCollisionEvent(x, y, normalAngle, impactSpeed, isRingSmash = false) {
-        const energyNorm = Math.min(1, impactSpeed / 540);
-
-        if (impactSpeed < 130 && !isRingSmash) {
-          // Soft tap: 1-2 low-energy electron curls or occasional π⁺→μ⁺→e⁺
-          if (Math.random() < 0.25) {
-            spawnPiMuEChain(x, y, normalAngle + (Math.random() - 0.5) * 0.8);
-          } else {
-            spawnTrack({
-              species: Math.random() < 0.5 ? 'e-' : 'e+',
-              x, y, angle: normalAngle + (Math.random() - 0.5) * 1.1,
-              p: 0.18 + Math.random() * 0.18, maxLength: 210, bremGen: 2, life: 6.2,
-            });
-          }
-          playPistonThump(0.2);
-          playGeigerTick(0.5, 0.6);
-          return;
-        }
-
-        if (impactSpeed < 330 && !isRingSmash) {
-          // Medium bounce: elastic scattering, Σ⁻ kink, or K⁺ tau decay
-          const roll = Math.random();
-          if (roll < 0.35) spawnElasticScattering(x, y, normalAngle, 'pi-');
-          else if (roll < 0.62) spawnSigmaKink(x, y, normalAngle + (Math.random() - 0.5) * 0.6);
-          else if (roll < 0.84) spawnKaonTauDecay(x, y, normalAngle + (Math.random() - 0.5) * 0.6);
-          else spawnPositronAnnihilationInFlight(x, y, normalAngle + (Math.random() - 0.5) * 0.6);
-          playPistonThump(0.5);
-          return;
-        }
-
-        // High-energy wall slam or ring-to-ring smash:
-        // 35% chance of an organic legendary rare event, otherwise Double-V⁰ + multi-jet spray
-        if (Math.random() < 0.38) {
-          triggerNextRareEvent(x, y, normalAngle);
-          return;
-        }
-
-        hitStopTimer = 0.028;
-        spawnDoubleV0(x, y, normalAngle);
-        for (let i = 0; i < 4; i++) {
-          const ang = normalAngle + (Math.random() - 0.5) * 2.1;
-          spawnTrack({
-            species: i % 2 === 0 ? 'pi+' : 'pi-',
-            x, y, angle: ang,
-            p: 1.2 + Math.random() * 2.6 * energyNorm,
-            maxLength: 480, life: 7.4,
-          });
-        }
-        playPistonThump(0.92);
-      }
-
-      // Beam injection on empty-space click/drag
-      function fireBeamParticle(x, y, angle, drawLen) {
-        // Select beam species by draw energy
-        let species = 'p';
-        let p = 3.2;
-        if (drawLen > 160) { species = 'pbar'; p = 2.6; }
-        else if (drawLen > 105) { species = 'K-'; p = 2.9; }
-        else if (drawLen > 50) { species = 'pi-'; p = 3.4; }
-
-        const interactDist = 90 + Math.random() * 190;
-        spawnTrack({
-          species, x, y, angle, p,
-          decayLength: interactDist,
-          maxLength: Math.hypot(width, height),
-          life: 7.5,
-          onLength: (tr) => {
-            if (tr.x < 30 || tr.x > width - 30 || tr.y < 30 || tr.y > height - 30) return;
-            // Stochastic liquid-hydrogen proton interaction
-            if (species === 'pbar') {
-              triggerRareAntiprotonStar(tr.x, tr.y, tr.angle);
-            } else if (species === 'K-' && Math.random() < 0.35) {
-              triggerRareOmegaMinus(tr.x, tr.y, tr.angle);
-            } else if (Math.random() < 0.35) {
-              spawnDoubleV0(tr.x, tr.y, tr.angle);
-            } else {
-              spawnElasticScattering(tr.x, tr.y, tr.angle, species === 'K-' ? 'K+' : 'pi-');
-            }
-          },
-        });
-        playGeigerTick(p, 0.8);
-
-        // Nudge any ring grazed by the beam
-        const dx = Math.cos(angle);
-        const dy = Math.sin(angle);
-        for (const ring of rings) {
-          const rx = ring.x - x;
-          const ry = ring.y - y;
-          const proj = rx * dx + ry * dy;
-          if (proj < 0) continue;
-          const perp = Math.abs(rx * dy - ry * dx);
-          if (perp < ring.radius + 14) {
-            ring.vx += dx * 42;
-            ring.vy += dy * 42;
-            ring.omega += ((rx * dy - ry * dx) > 0 ? -1 : 1) * 0.25;
-          }
-        }
-      }
-
       function copyEmailAt(x, y) {
         const email = SITE_CONFIG.email;
         try {
@@ -1176,11 +1053,6 @@
         } catch (err) {
           // ignore
         }
-        spawnTrack({
-          species: 'e-', x, y, angle: Math.random() * Math.PI * 2,
-          p: 0.19, maxLength: 190, canBrem: false, life: 5.8,
-        });
-        playGeigerTick(1.4, 0.85);
         pushTelemetry(`copied · ${email}`, x + 10, y - 10, C_VERMILION, 2.2);
       }
 
@@ -1229,12 +1101,6 @@
         if (meta.type === 'email') {
           copyEmailAt(clickX, clickY);
         } else if (meta.type === 'external') {
-          spawnTrack({
-            species: 'mu-', x: clickX, y: clickY,
-            angle: Math.atan2(clickY - ring.y, clickX - ring.x),
-            p: 5.2, maxLength: 520, life: 6.0,
-          });
-          playGeigerTick(5.2, 0.8);
           window.open(meta.url, '_blank', 'noopener,noreferrer');
         }
       }
@@ -1280,12 +1146,11 @@
       // POINTER, MULTI-TOUCH & KEYBOARD INTERACTIONS
       // -----------------------------------------------------------------------
       const activePointers = new Map();
-      let twoFingerTap = null;
       const dragState = {
         active: false, pointerId: null, ring: null,
         grabLocalX: 0, grabLocalY: 0,
         startX: 0, startY: 0, curX: 0, curY: 0,
-        moved: false, samples: [], emptySpace: false,
+        moved: false, samples: [],
       };
       let lastEmptyTapTime = 0;
       let hoveredHit = null;
@@ -1298,10 +1163,9 @@
 
       function updateControlHint() {
         const touchControls = navigator.maxTouchPoints > 0;
-        const eventHint = touchControls ? '2-finger tap: event' : 'space: rare event';
         const adjustHint = touchControls ? 'pinch: field' : 'wheel / [ / ]: field';
         const clearHint = touchControls ? 'double-tap: clear' : 'R: clear';
-        controlHintEl.textContent = `B = ${Bz >= 0 ? '+' : ''}${Bz.toFixed(1)} T · ${eventHint} · ${adjustHint} · ${clearHint}`;
+        controlHintEl.textContent = `B = ${Bz >= 0 ? '+' : ''}${Bz.toFixed(1)} T · ${adjustHint} · ${clearHint}`;
       }
 
       function revealControlHint() {
@@ -1325,27 +1189,10 @@
         const rect = canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
-        const downAt = performance.now();
-        activePointers.set(e.pointerId, {
-          x: px, y: py, downX: px, downY: py, pointerType: e.pointerType, downAt,
-        });
+        activePointers.set(e.pointerId, { x: px, y: py });
 
         if (activePointers.size === 2) {
-          const entries = Array.from(activePointers.entries());
-          const pts = entries.map(([, point]) => point);
-          const startGap = Math.abs(pts[0].downAt - pts[1].downAt);
-          twoFingerTap = {
-            pointerIds: new Set(entries.map(([pointerId]) => pointerId)),
-            positions: new Map(entries.map(([pointerId, point]) => [pointerId, { x: point.x, y: point.y }])),
-            startedAt: Math.min(pts[0].downAt, pts[1].downAt),
-            moved: pts.some((point) => Math.hypot(point.x - point.downX, point.y - point.downY) > 12),
-            released: new Set(),
-            cancelled: false,
-            eligible: startGap <= 250
-              && pts.every((point) => point.pointerType === 'touch' && !hitTestRingBody(point.downX, point.downY))
-              && dragState.emptySpace
-              && !dragState.ring,
-          };
+          const pts = Array.from(activePointers.values());
           pinchState.active = true;
           pinchState.prevDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
           pinchState.prevAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
@@ -1353,8 +1200,6 @@
           dragState.ring = null;
           canvas.setPointerCapture(e.pointerId);
           return;
-        } else if (activePointers.size > 2) {
-          twoFingerTap = null;
         }
 
         dragState.active = true;
@@ -1365,7 +1210,6 @@
         dragState.curY = py;
         dragState.moved = false;
         dragState.samples = [{ x: px, y: py, t: performance.now() }];
-        dragState.emptySpace = false;
 
         const hitRing = hitTestRingBody(px, py);
         if (hitRing) {
@@ -1378,7 +1222,6 @@
           canvas.style.cursor = 'grabbing';
         } else {
           dragState.ring = null;
-          dragState.emptySpace = true;
           canvas.setPointerCapture(e.pointerId);
         }
       });
@@ -1389,14 +1232,7 @@
         const py = e.clientY - rect.top;
         const pointer = activePointers.get(e.pointerId);
         if (pointer) {
-          if (twoFingerTap && twoFingerTap.pointerIds.has(e.pointerId)
-              && Math.hypot(px - pointer.downX, py - pointer.downY) > 12) {
-            twoFingerTap.moved = true;
-          }
           activePointers.set(e.pointerId, { ...pointer, x: px, y: py });
-          if (twoFingerTap && twoFingerTap.pointerIds.has(e.pointerId)) {
-            twoFingerTap.positions.set(e.pointerId, { x: px, y: py });
-          }
         }
 
         if (pinchState.active && activePointers.size === 2) {
@@ -1408,7 +1244,6 @@
           if (dAng < -Math.PI) dAng += Math.PI * 2;
           const delta = (dist - pinchState.prevDist) * 0.015 + dAng * 1.4;
           if (Math.abs(delta) > 0.08) {
-            if (twoFingerTap) twoFingerTap.moved = true;
             adjustBz(delta > 0 ? 0.1 : -0.1);
             pinchState.prevDist = dist;
             pinchState.prevAngle = ang;
@@ -1440,27 +1275,12 @@
       });
 
       function endPointer(e) {
-        const tap = twoFingerTap;
-        if (tap && tap.pointerIds.has(e.pointerId)) {
-          const rect = canvas.getBoundingClientRect();
-          tap.positions.set(e.pointerId, { x: e.clientX - rect.left, y: e.clientY - rect.top });
-          if (e.type === 'pointercancel') tap.cancelled = true;
-          tap.released.add(e.pointerId);
-        }
         activePointers.delete(e.pointerId);
         if (activePointers.size < 2) pinchState.active = false;
-        if (tap && tap.released.size === tap.pointerIds.size) {
-          const isQuickTap = performance.now() - tap.startedAt <= 360;
-          const onEmptySpace = Array.from(tap.positions.values()).every(({ x, y }) => !hitTestRingBody(x, y));
-          const shouldTrigger = tap.eligible && !tap.cancelled && !tap.moved && isQuickTap && onEmptySpace;
-          twoFingerTap = null;
-          if (shouldTrigger) triggerRandomHistoricEvent();
-        }
         if (!dragState.active || dragState.pointerId !== e.pointerId) return;
 
         const wasMoved = dragState.moved;
         const ring = dragState.ring;
-        const wasEmpty = dragState.emptySpace;
         dragState.active = false;
         dragState.ring = null;
         canvas.style.cursor = 'default';
@@ -1481,36 +1301,18 @@
               ring.vy = vy;
               const torque = (dragState.grabLocalX * vy - dragState.grabLocalY * vx) / (ring.radius * ring.radius * 2.2);
               ring.omega = Math.max(-6, Math.min(6, ring.omega + torque));
-
-              const spd = Math.hypot(vx, vy);
-              if (spd > 380) {
-                spawnTrack({
-                  species: 'e-', x: dragState.curX, y: dragState.curY,
-                  angle: Math.atan2(vy, vx), p: 0.28 + spd * 0.0005, maxLength: 240, life: 6.0,
-                });
-                playGeigerTick(1.8, 0.7);
-              }
             }
           }
           return;
         }
 
-        if (wasEmpty) {
-          if (!wasMoved) {
-            const now = performance.now();
-            if (now - lastEmptyTapTime < 320) {
-              clearFilmPlate(false);
-              lastEmptyTapTime = 0;
-              return;
-            }
-            lastEmptyTapTime = now;
-            const main = rings[0];
-            const ang = main ? Math.atan2(main.y - dragState.startY, main.x - dragState.startX) : 0;
-            fireBeamParticle(dragState.startX, dragState.startY, ang, 30);
+        if (!ring && !wasMoved) {
+          const now = performance.now();
+          if (now - lastEmptyTapTime < 320) {
+            clearFilmPlate(false);
+            lastEmptyTapTime = 0;
           } else {
-            const dx = dragState.curX - dragState.startX;
-            const dy = dragState.curY - dragState.startY;
-            fireBeamParticle(dragState.startX, dragState.startY, Math.atan2(dy, dx), Math.hypot(dx, dy));
+            lastEmptyTapTime = now;
           }
         }
       }
@@ -1519,10 +1321,7 @@
       canvas.addEventListener('pointercancel', endPointer);
 
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space') {
-          e.preventDefault();
-          triggerRandomHistoricEvent();
-        } else if (e.key === '[') {
+        if (e.key === '[') {
           adjustBz(-0.2);
         } else if (e.key === ']') {
           adjustBz(0.2);
@@ -1563,23 +1362,15 @@
 
           const pad = ring.radius + 10;
           if (ring.x < pad) {
-            const spd = Math.abs(ring.vx);
             ring.x = pad; ring.vx = Math.abs(ring.vx) * 0.86;
-            if (spd > 35) spawnCollisionEvent(6, ring.y, 0, spd);
           } else if (ring.x > width - pad) {
-            const spd = Math.abs(ring.vx);
             ring.x = width - pad; ring.vx = -Math.abs(ring.vx) * 0.86;
-            if (spd > 35) spawnCollisionEvent(width - 6, ring.y, Math.PI, spd);
           }
 
           if (ring.y < pad) {
-            const spd = Math.abs(ring.vy);
             ring.y = pad; ring.vy = Math.abs(ring.vy) * 0.86;
-            if (spd > 35) spawnCollisionEvent(ring.x, 6, Math.PI * 0.5, spd);
           } else if (ring.y > height - pad) {
-            const spd = Math.abs(ring.vy);
             ring.y = height - pad; ring.vy = -Math.abs(ring.vy) * 0.86;
-            if (spd > 35) spawnCollisionEvent(ring.x, height - 6, -Math.PI * 0.5, spd);
           }
 
         }
@@ -1690,20 +1481,6 @@
           targetCtx.restore();
         }
 
-        // 6. Razor-thin 1px beam trajectory cue while dragging empty space
-        if (dragState.active && dragState.emptySpace && dragState.moved) {
-          targetCtx.save();
-          targetCtx.strokeStyle = 'rgba(10, 10, 10, 0.25)';
-          targetCtx.lineWidth = 1;
-          targetCtx.setLineDash([3, 4]);
-          targetCtx.beginPath();
-          targetCtx.moveTo(dragState.startX, dragState.startY);
-          targetCtx.lineTo(dragState.curX, dragState.curY);
-          targetCtx.stroke();
-          targetCtx.setLineDash([]);
-          targetCtx.restore();
-        }
-
         // 7. Throwable Circular Text Rings
         for (const ring of rings) {
           targetCtx.save();
@@ -1755,7 +1532,8 @@
 
         if (!prefersReducedMotion && now >= nextCosmicMuonAt) {
           spawnCosmicMuon();
-          nextCosmicMuonAt = now + 2200 + Math.random() * 4800;
+          nextCosmicMuonAt = now + COSMIC_MUON_INTERVAL_MIN_MS
+            + Math.random() * (COSMIC_MUON_INTERVAL_MAX_MS - COSMIC_MUON_INTERVAL_MIN_MS);
         }
 
         if (hitStopTimer > 0) {
@@ -1826,7 +1604,7 @@
         rings = [createMainRing()];
 
         lastTime = performance.now();
-        nextCosmicMuonAt = lastTime + 1200 + Math.random() * 1800;
+        nextCosmicMuonAt = lastTime + 400 + Math.random() * 600;
         requestAnimationFrame(animate);
       };
     })();
